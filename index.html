@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Age</title>
+<style>
+  :root { --bg:#f6f8fa; --card:#fff; --text:#1f2328; --muted:#656d76; --accent:#0969da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text);
+         min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+  main { width:100%; max-width:420px; background:var(--card); border-radius:16px; padding:24px;
+         box-shadow:0 2px 12px rgba(0,0,0,.12); }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  p.sub { margin:0 0 20px; color:var(--muted); }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { width:100%; font-size:1.1rem; padding:12px; border-radius:10px; border:1px solid var(--muted);
+          background:var(--bg); color:var(--text); }
+  button { width:100%; margin-top:14px; padding:14px; font-size:1.1rem; font-weight:600; border:0;
+           border-radius:10px; background:var(--accent); color:#fff; }
+  #out { margin-top:22px; }
+  .big { font-size:2.6rem; font-weight:700; color:var(--accent); line-height:1.1; }
+  .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(128,128,128,.25); }
+  .row span:first-child { color:var(--muted); }
+  .err { color:#d1242f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Calculateur d'âge</h1>
+  <p class="sub">Entrez votre date de naissance.</p>
+  <label for="dob">Date de naissance</label>
+  <input id="dob" type="date">
+  <button id="go">Calculer</button>
+  <div id="out" aria-live="polite"></div>
+</main>
+<script>
+(function () {
+  var dob = document.getElementById('dob');
+  var out = document.getElementById('out');
+  var JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  try { var saved = localStorage.getItem('age-dob'); if (saved) dob.value = saved; } catch (e) {}
+
+  function s(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
+
+  function calc() {
+    if (!dob.value) { out.innerHTML = '<p class="err">Choisissez une date.</p>'; return; }
+    var p = dob.value.split('-').map(Number);
+    var y = p[0], m = p[1] - 1, d = p[2];
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var birth = new Date(y, m, d);
+    if (birth > today) { out.innerHTML = '<p class="err">Cette date est dans le futur.</p>'; return; }
+    try { localStorage.setItem('age-dob', dob.value); } catch (e) {}
+
+    var years = today.getFullYear() - y;
+    var months = today.getMonth() - m;
+    var days = today.getDate() - d;
+    if (days < 0) {
+      months--;
+      days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+    }
+    if (months < 0) { years--; months += 12; }
+
+    var totalDays = Math.round((today - birth) / 86400000);
+
+    var next = new Date(today.getFullYear(), m, d);
+    if (next < today) next = new Date(today.getFullYear() + 1, m, d);
+    var left = Math.round((next - today) / 86400000);
+
+    out.innerHTML =
+      '<div class="big">' + s(years, 'an') + '</div>' +
+      '<p>' + s(months, 'mois').replace('mois' + (months > 1 ? 's' : ''), 'mois') + ' et ' + s(days, 'jour') + '</p>' +
+      '<div class="row"><span>Jours vécus</span><span>' + totalDays.toLocaleString('fr-FR') + '</span></div>' +
+      '<div class="row"><span>Né un</span><span>' + JOURS[birth.getDay()] + '</span></div>' +
+      '<div class="row"><span>Prochain anniversaire</span><span>' +
+        (left === 0 ? "aujourd'hui !" : 'dans ' + s(left, 'jour')) + '</span></div>';
+  }
+
+  document.getElementById('go').addEventListener('click', calc);
+  if (dob.value) calc();
+})();
+</script>
+</body>
+</html>
